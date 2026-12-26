@@ -38,7 +38,10 @@ form {
 }
 
 #grootStatus li {
-	color: lightsteelblue;
+	color: darkslategray;
+	background-color: white;
+	padding: 4pt 10pt;
+	border-radius: 8pt;
 	font-size: 18pt;
 	display: inline-flex;
 	flex-direction: row;
@@ -102,16 +105,3 @@ form {
 }
 
 ]
-
-
-
-
-
-
-
-
-
-
-
-
-
