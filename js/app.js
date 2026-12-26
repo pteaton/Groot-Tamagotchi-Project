@@ -30,6 +30,34 @@ class Tamagotchi {
 const lightSwitch = document.querySelector('.switch')
 const zone = document.querySelector('.tamagotchiZone')
 
+// Always-visible controls and instructions
+const controls = document.createElement('div')
+Object.assign(controls.style, {
+    textAlign: 'center',
+    backgroundColor: 'white',
+    padding: '8pt',
+    margin: '8pt'
+})
+
+function makeButton(text, onClick) {
+    const button = document.createElement('button')
+    button.innerText = text
+    button.disabled = true
+    Object.assign(button.style, { fontSize: '14pt', margin: '4pt', padding: '6pt 12pt' })
+    button.addEventListener('click', onClick)
+    controls.appendChild(button)
+    return button
+}
+
+const feedButton = makeButton('Feed', () => game.reset('hunger'))
+const playButton = makeButton('Play', () => game.reset('boredom'))
+const lightButton = makeButton('Lights off', () => game.toggleLights())
+
+const help = document.createElement('p')
+help.innerText = 'Feed resets hunger. Play resets boredom. Lights off lets your friend sleep, then turn them back on to continue. Any stat at 10 is fatal.'
+controls.appendChild(help)
+zone.parentNode.insertBefore(controls, zone)
+
 const game = {
     tama: null,
     counter: 0,
@@ -58,7 +86,16 @@ const game = {
             backgroundColor: 'limegreen'
         })
 
+        this.updateControls()
         this.startTimer()
+    },
+
+    updateControls() {
+        const inactive = !this.tama || this.isOver
+        feedButton.disabled = inactive || this.isDark
+        playButton.disabled = inactive || this.isDark
+        lightButton.disabled = inactive
+        lightButton.innerText = this.isDark ? 'Lights on' : 'Lights off'
     },
 
     startTimer() {
@@ -101,35 +138,26 @@ const game = {
     showPrompts() {
         const { name, hunger, boredom, sleepiness } = this.tama
         if (hunger >= PROMPT_AT) {
-            this.addPrompt('hunger', `${name} is getting very hungry!`, `Feed ${name}`, () => this.reset('hunger'))
+            this.addPrompt('hunger', `${name} is getting very hungry! Press Feed.`)
         }
         if (boredom >= PROMPT_AT) {
-            this.addPrompt('boredom', `${name} is getting bored!`, `Play with ${name}`, () => this.reset('boredom'))
+            this.addPrompt('boredom', `${name} is getting bored! Press Play.`)
         }
         if (sleepiness >= PROMPT_AT) {
-            this.addPrompt('sleepiness', `${name} is getting sleepy! Hit the lights to rest.`)
+            this.addPrompt('sleepiness', `${name} is getting sleepy! Press Lights off.`)
         }
     },
 
-    // One prompt per stat, so each button only ever removes its own
-    addPrompt(stat, message, buttonText, onClick) {
+    // One prompt per stat
+    addPrompt(stat, message) {
         if (document.getElementById(`${stat}Prompt`)) return
 
         const prompt = document.createElement('div')
         prompt.id = `${stat}Prompt`
         prompt.className = 'buttonSpan'
         prompt.innerText = message
-
-        if (buttonText) {
-            const button = document.createElement('button')
-            button.innerText = buttonText
-            button.style.color = 'red'
-            button.style.backgroundColor = 'white'
-            button.addEventListener('click', onClick)
-            prompt.appendChild(button)
-        }
-
-        document.body.appendChild(prompt)
+        prompt.style.backgroundColor = 'white'
+        controls.appendChild(prompt)
     },
 
     removePrompt(stat) {
@@ -150,7 +178,7 @@ const game = {
         this.isDark = true
         clearInterval(this.timer)
         document.body.style.backgroundColor = 'black'
-        lightSwitch.id = 'switchOn'
+        this.updateControls()
 
         // Groot only ages if he actually needed the sleep
         if (this.tama.sleepiness >= PROMPT_AT) {
@@ -164,7 +192,7 @@ const game = {
     wake() {
         this.isDark = false
         document.body.style.backgroundColor = ''
-        lightSwitch.id = 'switchOff'
+        this.updateControls()
         this.showPrompts()
         this.startTimer()
 
@@ -202,6 +230,7 @@ const game = {
 
     death(message) {
         this.isOver = true
+        this.updateControls()
         clearInterval(this.timer)
         document.querySelectorAll('.buttonSpan, .evoContainer').forEach(el => el.remove())
         document.getElementById('grootStatus').remove()
@@ -221,8 +250,8 @@ const game = {
     }
 }
 
-lightSwitch.src = IMAGES.baby
-lightSwitch.addEventListener('click', () => game.toggleLights())
+// The Lights button replaces the old clickable image
+lightSwitch.hidden = true
 
 document.querySelector('.form').addEventListener('submit', (event) => {
     event.preventDefault()
