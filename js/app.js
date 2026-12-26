@@ -1,11 +1,18 @@
 const IMAGES = {
     baby: 'image-folder/babyGroot-levels-1-4.jpg',
+    teen: 'image-folder/teenage-Groot-levels-5-8.jpg',
     adult: 'image-folder/groot%20levels-9-10.png'
 }
 
 const PROMPT_AT = 4
 const DEATH_AT = 10
-const EVOLVE_AGE = 2
+
+// Level = age + 1, matching the image filenames. Highest stage first.
+const STAGES = [
+    { level: 9, image: IMAGES.adult },
+    { level: 5, image: IMAGES.teen },
+    { level: 1, image: IMAGES.baby }
+]
 
 // Order of the <li> elements in #grootStatus
 const STATS = ['hunger', 'sleepiness', 'boredom', 'age']
@@ -161,12 +168,13 @@ const game = {
         this.showPrompts()
         this.startTimer()
 
-        if (this.tama.age >= EVOLVE_AGE) this.offerEvolution()
+        this.offerEvolution()
     },
 
     offerEvolution() {
         const pet = document.getElementById('pet')
-        if (pet.dataset.evolved || document.querySelector('.evoContainer')) return
+        const { image } = STAGES.find(stage => this.tama.age + 1 >= stage.level)
+        if (pet.getAttribute('src') === image || document.querySelector('.evoContainer')) return
 
         const box = document.createElement('div')
         box.className = 'evoContainer'
@@ -175,8 +183,7 @@ const game = {
         const button = document.createElement('button')
         button.innerText = 'Continue'
         button.addEventListener('click', () => {
-            pet.src = IMAGES.adult
-            pet.dataset.evolved = 'true'
+            pet.src = image
             box.remove()
         })
 
@@ -200,7 +207,6 @@ const game = {
         document.getElementById('grootStatus').remove()
 
         const pet = document.getElementById('pet')
-        pet.src = IMAGES.adult
         pet.style.filter = 'grayscale(100%)'
 
         const heading = document.createElement('h1')
