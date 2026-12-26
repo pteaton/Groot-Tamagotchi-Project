@@ -1,442 +1,228 @@
-console.log("tamagotchi");
+const IMAGES = {
+    baby: 'image-folder/babyGroot-levels-1-4.jpg',
+    adult: 'image-folder/groot%20levels-9-10.png'
+}
 
+const PROMPT_AT = 4
+const DEATH_AT = 10
+const EVOLVE_AGE = 2
 
-
-
-
+// Order of the <li> elements in #grootStatus
+const STATS = ['hunger', 'sleepiness', 'boredom', 'age']
 
 class Tamagotchi {
     constructor(name) {
-
+        this.name = name
         this.hunger = 0
         this.sleepiness = 0
         this.boredom = 0
         this.age = 0
-
-        this.name = name
     }
-
-
-
-
 }
 
-
+const lightSwitch = document.querySelector('.switch')
+const zone = document.querySelector('.tamagotchiZone')
 
 const game = {
-
-    /// STATE of App 
     tama: null,
     counter: 0,
-    Timer: null,
+    timer: null,
+    isDark: false,
+    isOver: false,
 
+    create(name) {
+        this.tama = new Tamagotchi(name)
 
+        const pet = document.createElement('img')
+        pet.id = 'pet'
+        pet.src = IMAGES.baby
+        pet.alt = name
+        pet.style.height = '120pt'
 
+        const label = document.createElement('h1')
+        label.innerText = name
+        label.style.color = 'white'
 
-    createTamagotchi: function(str) {
-        const newTama = new Tamagotchi(str)
-        this.tama = newTama
-        const tamagotchiSpace = document.querySelector('.tamagotchiZone');
-        console.log(tamagotchiSpace);
-        let babyGroot = document.createElement('img')
-        babyGroot.setAttribute('src', "https://git.generalassemb.ly/peaton373/tamagotchi-mini-project/blob/master/image-folder/babyGroot-levels-1-4.jpg?raw=true")
-        babyGroot.id = 'babyGroot'
-        tamagotchiSpace.appendChild(babyGroot)
-        this.displayName();
+        zone.append(pet, label)
+        Object.assign(zone.style, {
+            padding: '1%',
+            margin: '30pt auto',
+            border: '5px solid white',
+            backgroundColor: 'limegreen'
+        })
 
+        this.startTimer()
     },
 
-    displayName: function() {
-        let displayName = document.createElement('h1')
-        let tamgotchiName = document.getElementById('name')
-        displayName.innerText = tamgotchiName.value
-        displayName.style.color = 'white'
-        let image = document.querySelector('.tamagotchiZone')
-        image.style.padding = ('1%')
-        image.style.margin = ('30pt auto')
-        image.style.border = ('5px solid white')
-        image.style.backgroundColor = ('limegreen')
-        image.appendChild(displayName)
-
-
+    startTimer() {
+        clearInterval(this.timer)
+        document.getElementById('timer').innerText = this.counter
+        this.timer = setInterval(() => this.tick(), 1000)
     },
 
+    tick() {
+        this.counter += 1
+        document.getElementById('timer').innerText = this.counter
 
-    startTimer: function() {
-        game.timer = setInterval(this.timeIt, 1000)
-        let timer = document.getElementById('timer')
-        timer.innerText = game.counter
-
-    },
-
-
-
-
-    timeIt: function() {
-        game.counter += 1
-        let timer = document.getElementById('timer')
-        timer.innerText = game.counter
-        if (game.counter % 5 === 0) {
-            console.log('5secs');
-            game.getHungry();
-        }
-        if (game.counter % 5 === 0) {
-            console.log('10secs');
-            game.getBored();
-        }
-        if (game.counter % 1 === 0) {
-            console.log('15ecs');
-            game.getTired();
-        }
-    },
-
-    getHungry: function() {
-        game.tama.hunger += 2
-        console.log(game.tama.hunger);
-        let hungerLevel = document.querySelectorAll('li')[0]
-        hungerLevel.innerText = (`Hunger = ${game.tama.hunger}`)
-        if (game.tama.hunger === 4) {
-            game.eatLunch()
-        }
-        if (game.tama.hunger === 10) {
-            game.death();
-        }
-    },
-
-
-    getBored: function() {
-        game.tama.boredom += 2
-        console.log(game.tama.boredom);
-        let boredomLevel = document.querySelectorAll('li')[2]
-        boredomLevel.innerText = (`Boredom = ${game.tama.boredom}`)
-        if (game.tama.boredom === 4) {
-            game.playWithTamagotchi()
-        }
-        if (game.tama.boredom === 10) {
-            game.death();
+        this.change('sleepiness', 1)
+        if (this.counter % 5 === 0) {
+            this.change('hunger', 2)
+            this.change('boredom', 2)
         }
 
+        this.showPrompts()
+        this.checkDeath()
     },
 
-    getTired: function() {
-        game.tama.sleepiness += 1
-        console.log(game.tama.sleepiness);
-        let sleepinessLevel = document.querySelectorAll('li')[1]
-        sleepinessLevel.innerText = (`Sleepiness = ${game.tama.sleepiness}`)
-        if (game.tama.sleepiness === 4) {
-            game.restTamagotchi()
+    change(stat, amount) {
+        this.tama[stat] += amount
+        this.render(stat)
+    },
+
+    reset(stat) {
+        this.tama[stat] = 0
+        this.render(stat)
+        this.removePrompt(stat)
+    },
+
+    render(stat) {
+        const item = document.querySelectorAll('#grootStatus li')[STATS.indexOf(stat)]
+        const label = stat[0].toUpperCase() + stat.slice(1)
+        item.innerText = `${label} = ${this.tama[stat]}`
+    },
+
+    showPrompts() {
+        const { name, hunger, boredom, sleepiness } = this.tama
+        if (hunger >= PROMPT_AT) {
+            this.addPrompt('hunger', `${name} is getting very hungry!`, `Feed ${name}`, () => this.reset('hunger'))
         }
-        if (game.tama.sleepiness === 10) {
-            game.death();
+        if (boredom >= PROMPT_AT) {
+            this.addPrompt('boredom', `${name} is getting bored!`, `Play with ${name}`, () => this.reset('boredom'))
         }
-
-
-    },
-
-
-    eatLunch: function() {
-        let buttonSpan = document.createElement('span')
-        buttonSpan.classList.add('buttonSpan')
-        buttonSpan.innerText = (`${game.tama.name} is getting very hungry !`)
-        buttonSpan.style.color = "white"
-        let feedButton = document.createElement('button')
-        feedButton.id = 'feedButton'
-        feedButton.innerText = (`Feed ${game.tama.name}`)
-        feedButton.style.color = 'red'
-        feedButton.style.backgroundColor = 'white'
-        let docBody = document.querySelector('body')
-        docBody.appendChild(buttonSpan)
-        buttonSpan.appendChild(feedButton)
-    },
-
-
-    playWithTamagotchi: function() {
-        let buttonSpan = document.createElement('span')
-        buttonSpan.classList.add('buttonSpan')
-        buttonSpan.innerText = (`${game.tama.name} is getting bored !`)
-        buttonSpan.style.color = "white"
-        let playButton = document.createElement('button')
-        playButton.id = 'playButton'
-        playButton.innerText = (`Play with ${game.tama.name}`)
-        playButton.style.color = 'red'
-        playButton.style.backgroundColor = 'white'
-        let docBody = document.querySelector('body')
-        docBody.appendChild(buttonSpan)
-        buttonSpan.appendChild(playButton)
-    },
-
-
-
-    restTamagotchi: function() {
-        let sleepyIndicator = document.createElement('div')
-        sleepyIndicator.id = 'sleepyIndicator'
-        let container = document.querySelector('.container')
-        sleepyIndicator.innerText = (`${game.tama.name} is getting sleepy! Hit the lights to rest.`)
-        container.appendChild(sleepyIndicator)
-    },
-
-    goDark: function() {
-        game.gameChanger();
-        console.log("Time to sleep");
-        let body = document.querySelector('body')
-        body.style.backgroundColor = 'black'
-        let switchOff = document.getElementById('switchOff')
-        switchOff.remove()
-        let switchOn = document.createElement('img')
-        switchOn.classList.add('switch')
-        switchOn.id = 'switchOn'
-        switchOn.setAttribute('src', 'https://git.generalassemb.ly/peaton373/tamagotchi-mini-project/blob/master/image-folder/babyGroot-levels-1-4.jpg?raw=true')
-        let container = document.querySelector(".container")
-        container.appendChild(switchOn)
-        game.resetMetrics();
-    },
-
-
-
-
-    gameChanger: function() {
-        clearInterval(game.timer)
-        if (game.tama.sleepiness >= 4) {
-            game.removeScript();
+        if (sleepiness >= PROMPT_AT) {
+            this.addPrompt('sleepiness', `${name} is getting sleepy! Hit the lights to rest.`)
         }
     },
 
-    removeScript: function() {
-        let script = document.getElementById('sleepyIndicator')
-        script.remove()
+    // One prompt per stat, so each button only ever removes its own
+    addPrompt(stat, message, buttonText, onClick) {
+        if (document.getElementById(`${stat}Prompt`)) return
+
+        const prompt = document.createElement('div')
+        prompt.id = `${stat}Prompt`
+        prompt.className = 'buttonSpan'
+        prompt.innerText = message
+
+        if (buttonText) {
+            const button = document.createElement('button')
+            button.innerText = buttonText
+            button.style.color = 'red'
+            button.style.backgroundColor = 'white'
+            button.addEventListener('click', onClick)
+            prompt.appendChild(button)
+        }
+
+        document.body.appendChild(prompt)
     },
 
-    resetMetrics: function() {
-        game.tama.sleepiness = 0
-        let sleepinessLevel = document.querySelectorAll('li')[1]
-        sleepinessLevel.innerText = (`Sleepiness = ${game.tama.sleepiness}`)
-        game.tama.age += 1
-        let age = document.querySelectorAll('li')[3]
-        age.innerText = (`Age = ${game.tama.age}`)
-        if (game.tama.hunger >= 4) {
-            game.removeButtons();
-        }
-        if (game.tama.boredom >= 4) {
-            game.removeButtons();
-        }
+    removePrompt(stat) {
+        const prompt = document.getElementById(`${stat}Prompt`)
+        if (prompt) prompt.remove()
     },
 
-
-
-
-    // game.removeButtons();
-
-
-
-    removeButtons: function() {
-        let button1 = document.querySelectorAll('.buttonSpan')[0]
-        let button2 = document.querySelectorAll('.buttonSpan')[1]
-        button1.remove()
-        button2.remove()
-    },
-
-
-
-
-    goBright: function() {
-        console.log(" time to wake up")
-        let body = document.querySelector('body')
-        body.style.backgroundColor = 'white'
-        let switchOn = document.getElementById('switchOn')
-        switchOn.remove()
-        let switchOff = document.createElement('img')
-        switchOff.classList.add('switch')
-        switchOff.id = 'switchOff'
-        switchOff.setAttribute('src', 'https://git.generalassemb.ly/peaton373/tamagotchi-mini-project/blob/master/image-folder/babyGroot-levels-1-4.jpg?raw=true')
-        let container = document.querySelector(".container")
-        container.appendChild(switchOff)
-        game.startTimer();
-        if (game.tama.hunger >= 4) {
-            game.eatLunch();
-        }
-        if (game.tama.boredom >= 4) {
-            game.playWithTamagotchi();
-        }
-        if (game.tama.age === 2) {
-            game.evolve();
-        }
-
-
-    },
-
-
-    evolve: function() {
-        let evolveButton = document.createElement('button')
-        let docBody = document.querySelector('body')
-        let buttonSpace = document.createElement('div')
-        buttonSpace.classList.add('evoContainer')
-        buttonSpace.innerText = (`${game.tama.name} is evolving`)
-        evolveButton.id = ('evolveButton')
-        evolveButton.innerText = ('continue')
-        docBody.appendChild(buttonSpace)
-        buttonSpace.appendChild(evolveButton)
-    },
-
-
-
-
-    completeEvo: function() {
-        let babyGroot = document.getElementById('upgrade')
-        babyGroot.remove();
-        let adultGroot = document.createElement('img')
-        adultGroot.setAttribute('src', "https://git.generalassemb.ly/peaton373/tamagotchi-mini-project/blob/master/image-folder/groot%20levels-9-10.png?raw=true")
-        adultGroot.id = 'adultGroot'
-        let tamagotchiZone = document.querySelector('.tamagotchiZone')
-        tamagotchiZone.appendChild(adultGroot)
-        let buttonSpan = document.querySelector('.evoContainer')
-        buttonSpan.remove();
-    },
-
-
-
-    death: function() {
-        let bigList = document.getElementById('grootStatus')
-        bigList.remove();
-        let scoreArena = document.querySelector('.scoreArena')
-        clearInterval(game.timer);
-        game.deadGroot();
-
-
-        if (game.tama.hunger === 10) {
-            let deathMessage = document.createElement('h1')
-            deathMessage.classList.add('deathMessage')
-            deathMessage.innerText = (`${game.tama.name} has died of starvation. ${game.tama.name} lived to a staggering age of ${game.tama.age}`)
-            let docBody = document.querySelector('body')
-            scoreArena.appendChild(deathMessage)
-        }
-        if (game.tama.boredom === 10) {
-            let deathMessage = document.createElement('h1')
-            deathMessage.classList.add('deathMessage')
-            deathMessage.innerText = (`${game.tama.name} has died of neglect. ${game.tama.name} lived to a staggering age of ${game.tama.age}`)
-            let docBody = document.querySelector('body')
-            scoreArena.appendChild(deathMessage)
-        }
-        if (game.tama.sleepiness === 10) {
-            let deathMessage = document.createElement('h1')
-            deathMessage.classList.add('deathMessage')
-            deathMessage.innerText = (`${game.tama.name} died of sleep deprivation. ${game.tama.name} lived to a staggering age of ${game.tama.age}`)
-            let docBody = document.querySelector('body')
-            scoreArena.appendChild(deathMessage)
-
-        }
-
-    },
-
-
-
-
-    deadGroot: function() {
-
-        if (game.tama.age >= 2) {
-            let liveGroot = document.getElementById('adultGroot')
-            liveGroot.remove();
-            let deadGroot = document.createElement('img')
-            deadGroot.id = 'deadGroot'
-            deadGroot.setAttribute('src', 'https://git.generalassemb.ly/peaton373/tamagotchi-mini-project/blob/master/image-folder/groot%20levels-9-10.png?raw=true')
-            let docBody = document.querySelector('body')
-            docBody.appendChild(deadGroot)
-        }
-
-        if (game.tama.age < 2) {
-            let liveGroot = document.getElementById('babyGroot')
-            liveGroot.remove();
-            let deadGroot = document.createElement('img')
-            deadGroot.id = 'deadGroot'
-            deadGroot.setAttribute('src', 'https://git.generalassemb.ly/peaton373/tamagotchi-mini-project/blob/master/image-folder/groot%20levels-9-10.png?raw=true')
-            let docBody = document.querySelector('body')
-            docBody.appendChild(deadGroot)
+    toggleLights() {
+        if (!this.tama || this.isOver) return
+        if (this.isDark) {
+            this.wake()
+        } else {
+            this.sleep()
         }
     },
 
+    sleep() {
+        this.isDark = true
+        clearInterval(this.timer)
+        document.body.style.backgroundColor = 'black'
+        lightSwitch.id = 'switchOn'
 
+        // Groot only ages if he actually needed the sleep
+        if (this.tama.sleepiness >= PROMPT_AT) {
+            this.change('age', 1)
+            this.reset('sleepiness')
+        }
+        this.removePrompt('hunger')
+        this.removePrompt('boredom')
+    },
 
+    wake() {
+        this.isDark = false
+        document.body.style.backgroundColor = ''
+        lightSwitch.id = 'switchOff'
+        this.showPrompts()
+        this.startTimer()
+
+        if (this.tama.age >= EVOLVE_AGE) this.offerEvolution()
+    },
+
+    offerEvolution() {
+        const pet = document.getElementById('pet')
+        if (pet.dataset.evolved || document.querySelector('.evoContainer')) return
+
+        const box = document.createElement('div')
+        box.className = 'evoContainer'
+        box.innerText = `${this.tama.name} is evolving`
+
+        const button = document.createElement('button')
+        button.innerText = 'Continue'
+        button.addEventListener('click', () => {
+            pet.src = IMAGES.adult
+            pet.dataset.evolved = 'true'
+            box.remove()
+        })
+
+        box.appendChild(button)
+        document.body.appendChild(box)
+    },
+
+    checkDeath() {
+        const { name, age, hunger, boredom, sleepiness } = this.tama
+        let cause = null
+        if (hunger >= DEATH_AT) cause = 'has died of starvation'
+        else if (boredom >= DEATH_AT) cause = 'has died of neglect'
+        else if (sleepiness >= DEATH_AT) cause = 'died of sleep deprivation'
+        if (cause) this.death(`${name} ${cause}. ${name} lived to a staggering age of ${age}`)
+    },
+
+    death(message) {
+        this.isOver = true
+        clearInterval(this.timer)
+        document.querySelectorAll('.buttonSpan, .evoContainer').forEach(el => el.remove())
+        document.getElementById('grootStatus').remove()
+
+        const pet = document.getElementById('pet')
+        pet.src = IMAGES.adult
+        pet.style.filter = 'grayscale(100%)'
+
+        const heading = document.createElement('h1')
+        heading.className = 'deathMessage'
+        heading.innerText = message
+
+        const restart = document.createElement('button')
+        restart.innerText = 'Play again'
+        restart.addEventListener('click', () => location.reload())
+
+        document.querySelector('.scoreArena').append(heading, restart)
+    }
 }
 
+lightSwitch.src = IMAGES.baby
+lightSwitch.addEventListener('click', () => game.toggleLights())
 
-
-
-const submitForm = document.querySelector('.form')
-
-submitForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    console.log('button works');
-    const tamagotchiName = document.querySelector('#name')
-    game.createTamagotchi(tamagotchiName.value)
-    tamagotchiName.value = ""
-    game.startTimer();
-
-
-})
-
-
-
-
-document.addEventListener('mousedown', (event) => {
-    // const feedbutton = document.getElementById('feedButton')
-    if (event.target && event.target.id == ('feedButton')) {
-        game.tama.hunger = 0
-        const hungerLevel = document.querySelectorAll('li')[0]
-        hungerLevel.innerText = (`Hunger = ${game.tama.hunger}`)
-    }
-})
-
-
-
-
-document.addEventListener('mouseup', (event) => {
-    if (event.target && event.target.id == ('feedButton')) {
-        const buttonSpan = document.querySelector('.buttonSpan')
-        buttonSpan.remove()
-    }
-})
-
-
-document.addEventListener('mousedown', (event) => {
-    if (event.target && event.target.id == ('playButton')) {
-        game.tama.boredom = 0
-        const boredomLevel = document.querySelectorAll('li')[2]
-        boredomLevel.innerText = (`Boredom = ${game.tama.boredom}`)
-    }
-})
-
-
-
-
-document.addEventListener('mouseup', (event) => {
-    if (event.target && event.target.id == ('playButton')) {
-        const buttonSpan = document.querySelector('.buttonSpan')
-        buttonSpan.remove()
-    }
-    if (event.taget && event.target.id == ('feedButton')) {
-        const buttonSpan = document.querySelector('.buttonSpan')
-        buttonSpan.remove()
-    }
-
-})
-
-const switchContainer = document.querySelector('.container')
-const lightSwitch = document.getElementById('switchOff')
-
-switchContainer.addEventListener('click', (event) => {
-    if (event.target.id == 'switchOff') {
-        game.goDark()
-    }
-    if (event.target.id == 'switchOn') {
-        game.goBright()
-    }
-
-
-})
-
-
-document.addEventListener('click', (event) => {
-    if (event.target && event.target.id === 'evolveButton') {
-        game.completeEvo();
-    }
-
+document.querySelector('.form').addEventListener('submit', (event) => {
+    event.preventDefault()
+    const input = document.getElementById('name')
+    const name = input.value.trim()
+    if (!name || game.tama) return
+    input.value = ''
+    game.create(name)
 })
